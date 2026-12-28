@@ -98,9 +98,11 @@ ol::marker,li::marker{font-weight:700;color:var(--mount)}
 .row small{color:#c9ddd4;font-size:.95rem;grid-column:1}
 .row .btn,.row select{grid-row:1/span 2;grid-column:2}
 .row select{background:var(--page-low);border:0;border-radius:.4rem;padding:.6rem;max-width:11rem;min-height:2.75rem}
-label.slide{display:grid;grid-template-columns:1fr auto;padding:.6rem 0;max-width:36rem}
-label.slide input{grid-column:1/-1;width:100%;accent-color:var(--mount);height:2.2rem}
-label.slide small{grid-column:1/-1;color:#c9ddd4;font-size:.95rem}
+.step{display:grid;grid-template-columns:1fr auto 5rem auto;align-items:center;gap:.2rem .5rem;padding:.7rem 0;max-width:36rem}
+.step output{text-align:center;font-variant-numeric:tabular-nums}
+.step .btn{min-width:3rem;font-size:1.3rem;line-height:1}
+.step small{grid-column:1/-1;color:#c9ddd4;font-size:.95rem}
+.btn:disabled{opacity:.45;cursor:default}
 output{font-weight:700;font-variant-numeric:tabular-nums}
 footer{margin-top:3rem;color:#c9ddd4}
 a{color:var(--mount)}
@@ -161,9 +163,10 @@ a{color:var(--mount)}
     <section class="wide">
       <h2>Fitting your viewer</h2>
       <p style="max-width:36rem;margin-bottom:.6rem">You can also do this while wearing it: look at <b>Fit the lenses</b> under the windows.</p>
+      <div class="row"><b>Reset to defaults</b><small id="changed" role="status"></small><button class="btn small" id="reset" type="button">Reset</button></div>
+      <p style="max-width:36rem;margin:.6rem 0">The defaults are for a VR Shinecon with a Pixel 8a. Your scores and gardens stay as they are.</p>
       <div id="dials"></div>
       <div class="row"><b>Which camera</b><small>If the picture looks wrong, try another one.</small><select id="cams" aria-label="Which camera"><option value="">Automatic</option></select></div>
-      <button class="btn small" id="reset" type="button" style="margin-top:1rem">Back to the Shinecon and Pixel 8a</button>
     </section>
   </div>
   <footer>Stop when you feel unwell, stay seated or keep the space around you clear, and don't walk about: the camera shows less than your eyes do. The code is on <a href="https://github.com/TimelessP/dimensions">GitHub</a>, under the MIT licence. This is <span id="version">the unbuilt version</span>.</footer>
@@ -493,17 +496,17 @@ gl.bindFramebuffer(gl.FRAMEBUFFER, memory.fbo); gl.framebufferTexture2D(gl.FRAME
 function forget() { gl.bindFramebuffer(gl.FRAMEBUFFER, memory.fbo); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
 async function startCamera() {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera here');
-  stopCamera();
+  stopCamera(); const mine = cam.turn = (cam.turn || 0) + 1, take = async (c) => { const s = await navigator.mediaDevices.getUserMedia(c); if (mine !== cam.turn) { s.getTracks().forEach((t) => t.stop()); throw new Error('no longer wanted'); } return s; };
   const size = { width: { ideal: 1280 }, height: { ideal: 960 }, frameRate: { ideal: 30 } };
   const which = S.cam ? { deviceId: { exact: S.cam } } : { facingMode: { ideal: 'environment' } };
-  try { cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...which, ...size } }); }
-  catch (e) { if (!S.cam || e.name === 'NotAllowedError') throw e; S.cam = ''; save(); cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, ...size } }); }
-  cam.video.srcObject = cam.stream; await cam.video.play(); cam.on = true; const mine = cam.stream; forget();
-  mine.getVideoTracks()[0].addEventListener('ended', () => { if (cam.stream === mine) stopCamera(); });
-  const got = (now, info) => { if (cam.stream !== mine) return; const c = info?.captureTime; cam.when = c && now - c > 0 && now - c < 400 ? c + DEFAULTS.lag - S.lag : now - S.lag; cam.fresh = true; cam.video.requestVideoFrameCallback?.(got); };
-  if (cam.video.requestVideoFrameCallback) cam.video.requestVideoFrameCallback(got); else { const poll = () => { if (cam.stream === mine) { got(performance.now()); requestAnimationFrame(poll); } }; poll(); }
+  try { cam.stream = await take({ audio: false, video: { ...which, ...size } }); }
+  catch (e) { if (!S.cam || e.name === 'NotAllowedError') throw e; S.cam = ''; save(); cam.stream = await take({ audio: false, video: { facingMode: { ideal: 'environment' }, ...size } }); }
+  cam.video.srcObject = cam.stream; cam.video.play().catch(() => {}); cam.on = true; cam.w = 0; const live_ = cam.stream; forget();
+  live_.getVideoTracks()[0].addEventListener('ended', () => { if (cam.stream === live_) stopCamera(); });
+  const got = (now, info) => { if (cam.stream !== live_) return; const c = info?.captureTime; cam.when = c && now - c > 0 && now - c < 400 ? c + DEFAULTS.lag - S.lag : now - S.lag; cam.fresh = true; cam.video.requestVideoFrameCallback?.(got); };
+  if (cam.video.requestVideoFrameCallback) cam.video.requestVideoFrameCallback(got); else { const poll = () => { if (cam.stream === live_) { got(performance.now()); requestAnimationFrame(poll); } }; poll(); }
 }
-function stopCamera() { cam.stream?.getTracks().forEach((t) => t.stop()); cam.stream = null; cam.on = cam.fresh = false; cam.video.srcObject = null; }
+function stopCamera() { cam.turn = (cam.turn || 0) + 1; cam.stream?.getTracks().forEach((t) => t.stop()); cam.stream = null; cam.on = cam.fresh = false; cam.video.srcObject = null; }
 const CAMERA = `uniform sampler2D uVid,uPano;uniform mat3 uCapInv,uToSensor;uniform vec2 uCamTan;uniform float uHasCam;
 vec2 equi(vec3 s){return vec2(atan(s.x,-s.z)/6.2831853+.5,asin(clamp(s.y,-1.,1.))/3.14159265+.5);}
 vec4 live(vec3 s){vec3 c=uCapInv*s;vec2 p=c.xy/max(-c.z,1e-3)/uCamTan;return vec4(texture(uVid,vec2(p.x,-p.y)*.5+.5).rgb,c.z<0.?smoothstep(0.,.1,1.-max(abs(p.x),abs(p.y))):0.);}
@@ -600,7 +603,7 @@ function look(list, dt) {
     const t = hit(b, b === gaze.hot ? .06 : .025); if (t && t < at) { at = t; best = b; }
   }
   E = eye;
-  if (gaze.wait) { gaze.wait = false; gaze.spent = best; gaze.rest = 1; } /* what turns up under your gaze is not chosen at once, but it can be, if you stay */
+  if (gaze.wait) { gaze.rest = gaze.wait === true ? 1 : gaze.wait; gaze.wait = false; gaze.spent = best; } /* what turns up under your gaze is not chosen at once, but it can be, if you stay */
   if (gaze.rest > 0 && (gaze.rest -= dt) <= 0 && best && best === gaze.spent) { gaze.spent = null; gaze.held = 0; }
   if (best !== gaze.hot) { gaze.hot = best; gaze.held = 0; if (best && best !== gaze.spent) sound.tick(); if (!best) gaze.spent = null; }
   gaze.depth = mix(gaze.depth, best ? at : 3, near(14, dt)); gaze.done = 0;
@@ -699,9 +702,9 @@ const hub = {
   fit: { at: V.mul(dirYP(0, -29 * RAD), 2.6), str: 'Fit the lenses', line: .1, act: () => setScene(fit) },
   back: { at: V.mul(dirYP(0, -25 * RAD), 2.6), str: 'Back to the six windows', line: .1, act: () => hub.show(-1) },
   get now() { return this.open < 0 ? this.halls : HALLS[this.open][3].map((k) => this.cards[k]); },
-  show(i) { this.open = i; this.t = 0; gaze.wait = true; this.now.forEach((c, k) => { c.nth = k; c.near = 0; }); if (i >= 0) say(HALLS[i][0], 2.5); sound.whoosh(i >= 0); },
+  show(i) { this.open = i; this.t = 0; gaze.wait = .25; this.now.forEach((c, k) => { c.nth = k; c.near = 0; }); if (i >= 0) say(HALLS[i][0], 2.5); sound.whoosh(i >= 0); },
   start() { sound.steady(200, 0); this.t = 9; },
-  update(dt) { this.t += dt; const c = this.now; this.back.at = V.mul(dirYP(0, (c.length === 3 ? -19 : -29) * RAD), 2.6); for (const x of c) x.near = mix(x.near, x === gaze.hot ? 1 : 0, near(9, dt)); if (this.t > .5) look([...c, this.open < 0 ? this.fit : this.back, ...menu.list], dt); else gaze.tap = false; },
+  update(dt) { this.t += dt; const c = this.now; this.back.at = V.mul(dirYP(0, (c.length === 3 ? -19 : -29) * RAD), 2.6); for (const x of c) x.near = mix(x.near, x === gaze.hot ? 1 : 0, near(9, dt)); if (this.t > .3) look([...c, this.open < 0 ? this.fit : this.back, ...menu.list], dt); else gaze.tap = false; },
   draw() {
     drawRoom([.03, .09, .08, .16]); ink(1, false, false);
     for (const c of [...this.now].sort((a, b) => a.near - b.near)) {
@@ -869,7 +872,7 @@ const sight = {
   ways: [['Ink', 'Your room, drawn in ink'], ['Dog', 'As a dog sees it: no red, no green,\nand not very sharp'], ['Moving', 'Only what moves lights up.\nHold your head still'], ['Echo', 'As if you could see sound.\nTap to call'], ['Heat', 'Bright looks hot. Only a trick:\na phone can\'t feel warmth'], ['Prism', 'Six mirrors']],
   pick(i, quiet) { this.how = i; cam.rate = i === 2 ? .05 : .5; if (!quiet) say(this.ways[i][1], 4); if (i === 3) this.call(); },
   call() { this.ping = [...head.f]; this.age = 0; if (scene === this) sound.play({ f: 2100, to: 1500, len: .5, g: .2, hall: true }); },
-  start() { this.pick(0, true); sound.steady(200, 0); say(cam.on ? 'Look at a name to see with other eyes' : 'Without the camera this is a drawn room.\nAllow the camera on the front page.', 4); },
+  start() { this.pick(0, true); sound.steady(200, 0); say(cam.on || cam.coming ? 'Look at a name to see with other eyes' : 'Without the camera this is a drawn room.\nAllow the camera on the front page.', 4); },
   stop() { cam.rate = .5; },
   update(dt) { this.age += dt; if (this.how === 3 && this.age > 4) this.call(); if (!look([...this.btns, ...menu.list], dt) && gaze.tap) this.how === 3 ? this.call() : this.pick((this.how + 1) % 6); },
   draw() { ink(0, false, false); sightP.use({ ...roomU(), uHow: this.how, uPing: this.ping, uAge: this.age, uSide: Q.rot(head.q, [1, 0, 0]), uUp: Q.rot(head.q, [0, 1, 0]) }); quad.draw(); ink(1, false, false); drawButtons(this.btns); },
@@ -904,7 +907,7 @@ const ORBS = [COL.mark, COL.mount, [.35, .9, .8], [.62, .55, 1]];
 const grasp = {
   hands: [], seen: false,
   wake(hint) {
-    this.hands = []; this.seen = false; if (!cam.on) return false;
+    this.hands = []; this.seen = false; this.later = cam.on ? null : { hint, scene }; if (!cam.on) return false; // the camera may still be on its way: see move
     if (finder.state !== 'ready') say('Getting hand tracking ready.\nThe first time this can take a minute.', 60); const was = scene;
     finder.wake().then(() => { if (scene === was) say(hint, 7); }).catch((e) => { console.warn('Hand tracking:', e); if (scene === was) say('Hand tracking didn\'t load. It needs the internet once.\nA tap works too.', 7); }); return true;
   },
@@ -923,7 +926,7 @@ const grasp = {
     this.hands = next; if (next.length && !this.seen) { this.seen = true; say('There you are', 1.5); }
     for (const h of next) { const gap = V.len(V.sub(h.goal[4], h.goal[8])) / h.palm; if (!h.pinch && gap < .3) { h.pinch = true; scene.pinch?.(h); } else if (h.pinch && gap > .5) { h.pinch = false; scene.unpinch?.(h, true); } }
   },
-  move(dt) { finder.ask(); for (const h of this.hands) h.at = h.at.map((p, i) => V.mix(p, h.goal[i], near(24, dt))); },
+  move(dt) { if (this.later && cam.on) { const l = this.later; this.later = null; if (l.scene === scene) this.wake(l.hint); } finder.ask(); for (const h of this.hands) h.at = h.at.map((p, i) => V.mix(p, h.goal[i], near(24, dt))); },
   glow() { for (const h of this.hands) { for (const [a, b] of BONES) beam(h.at[a], h.at[b], .009, COL.teal, .75); for (const t of TIPS) dot(h.at[t], .035, h.pinch && (t === 4 || t === 8) ? COL.mark : [.6, 1, .92], 1); } },
 };
 const conjure = {
@@ -1744,6 +1747,9 @@ const DIALS = [
   { k: 'view', name: 'Camera width', step: 1, min: 40, max: 120, say: (v) => `${v.toFixed(0)}°`, tip: 'What the camera sees from left to right. Change it until things have the size they have without the viewer.' },
   { k: 'lag', name: 'Camera delay', step: 10, min: 0, max: 200, say: (v) => `${v.toFixed(0)} ms`, tip: 'Change it until the room doesn\'t swim when you turn quickly.' },
 ];
+for (const d of DIALS) S[d.k] = clamp(S[d.k], d.min, d.max);
+const changed = () => [...DIALS.filter((d) => Math.abs(S[d.k] - DEFAULTS[d.k]) > d.step / 9).map((d) => d.name), ...(S.cam ? ['Which camera'] : [])];
+function resetDials() { for (const d of DIALS) S[d.k] = DEFAULTS[d.k]; S.cam = ''; save(); }
 const turnDial = (d, s) => { S[d.k] = clamp(Math.round((S[d.k] + s * d.step) / d.step) * d.step, d.min, d.max); save(); };
 const fit = {
   name: 'Fit the lenses', dist: 4, menu: [],
@@ -1751,7 +1757,7 @@ const fit = {
   update(dt) { look([...this.btns, ...menu.list], dt); },
   draw() { drawRoom([.03, .09, .08, .45]); ink(2, false, false); this.net.draw(beamP); ink(1, false, false); DIALS.forEach((d, i) => plate([0, .52 - i * .175, -2], `${d.name}  ${d.say(S[d.k])}`, { line: .085, bg: COL.ink, fg: COL.light, wide: .5 })); drawButtons(this.btns); },
 };
-fit.btns = [...DIALS.flatMap((d, i) => [-1, 1].map((s) => ({ str: s < 0 ? '−' : '+', line: .1, wide: .085, dwell: .45, hold: true, at: [s * .63, .52 - i * .175, -2], act: () => turnDial(d, s) }))), { str: 'Done', line: .11, at: [-.28, -.58, -2], act: () => { setScene(hub); } }, { str: 'Start again', line: .11, dwell: 1.6, at: [.28, -.58, -2], act: () => { for (const d of DIALS) S[d.k] = DEFAULTS[d.k]; save(); } }];
+fit.btns = [...DIALS.flatMap((d, i) => [-1, 1].map((s) => ({ str: s < 0 ? '−' : '+', line: .1, wide: .085, dwell: .45, hold: true, at: [s * .63, .52 - i * .175, -2], act: () => turnDial(d, s) }))), { str: 'Done', line: .11, at: [-.52, -.58, -2], act: () => { setScene(hub); } }, { str: 'Reset to defaults', line: .11, dwell: 1.6, at: [.22, -.58, -2], act: () => { resetDials(); say('These are the defaults', 2); } }];
 
 /* ─────────────────────────────── §31 LOOP ─────────────────────────────── */
 const PLACES = [night, rift, sight, conjure, deep, glide, twodoors, opendoors, works, marbles, bonsai, bricks, maze, stones, air, music, fire, sand, lift, sunny];
@@ -1829,26 +1835,35 @@ addEventListener('keydown', (e) => { if (mode === 'card') return; const k = e.ke
 const note = (s) => { $('#note').textContent = s; };
 async function allowCamera() {
   try { await startCamera(); $('#s-cam').textContent = 'Allowed.'; $('#b-cam').hidden = true; listCameras(); return true; }
-  catch (e) { $('#s-cam').textContent = e.name === 'NotAllowedError' ? 'Blocked. Allow it in the browser\'s settings for this site. Until then you get a drawn room.' : e.name === 'NotFoundError' ? 'No camera found. You get a drawn room instead.' : 'The camera didn\'t start. Another app may be using it. You get a drawn room instead.'; return false; }
+  catch (e) { if (e.message === 'no longer wanted') return false; $('#s-cam').textContent = e.name === 'NotAllowedError' ? 'Blocked. Allow it in the browser\'s settings for this site. Until then you get a drawn room.' : e.name === 'NotFoundError' ? 'No camera found. You get a drawn room instead.' : 'The camera didn\'t start. Another app may be using it. You get a drawn room instead.'; return false; }
 }
 async function listCameras() { try { const all = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && d.deviceId); $('#cams').replaceChildren(new Option('Automatic', ''), ...all.map((d, i) => new Option(d.label || `Camera ${i + 1}`, d.deviceId))); $('#cams').value = S.cam; } catch { /* the list stays short */ } }
 const allowPlace = () => new Promise((done) => { if (!navigator.geolocation) return done(); navigator.geolocation.getCurrentPosition(({ coords: c }) => { S.place = { lat: Math.round(c.latitude * 10) / 10, lon: Math.round(c.longitude * 10) / 10 }; save(); $('#s-loc').textContent = 'Known to about ten kilometres, and kept on this phone.'; $('#b-loc').hidden = true; done(); }, () => { $('#s-loc').textContent = 'Not known, so the night sky will be a guess.'; done(); }, { timeout: 12000, maximumAge: 864e5 }); });
 const asked = async (name) => { try { return (await navigator.permissions.query({ name })).state; } catch { return 'prompt'; } };
-let going = false, update = false;
+/* Going in. Only your tap decides that. Every question is asked once in a visit, before the phone goes into the viewer, and another tap goes on
+   without the answer. Full screen comes straight after a tap, because the browser only allows it then. The camera may take as long as it likes:
+   until it is there, you are in the drawn room. */
+let going = false, update = false, goOn = null, told = false;
+const questions = new Set(), within = (p, ms) => Promise.race([p, new Promise((done) => { setTimeout(done, ms); })]);
+async function question(name, words, ask) { if (questions.has(name) || await within(asked(name), 1000) !== 'prompt') return; questions.add(name); note(words); await Promise.race([within(ask(), 25000), new Promise((done) => { goOn = done; })]); goOn = null; note(''); }
 async function goIn(how) {
-  if (going || mode !== 'card') return; going = true; sound.wake(); note('');
+  if (mode !== 'card') return; if (going) { goOn?.(); return; } going = true; sound.wake(); note('');
   try {
-    const state = await asked('camera');
-    if (!cam.on) { if (state === 'prompt') note('Allow the camera to see your room.'); await allowCamera(); }
+    if (!cam.on) await question('camera', 'Allow the camera to see your room. Or tap Enter again to go in without it.', allowCamera);
     if (how === 'headset') {
-      if (!S.place && await asked('geolocation') === 'prompt') { note('Allow your place for the night sky, or say no: everything else works without it.'); await allowPlace(); }
-      try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape-primary').catch(() => {}); }
-      catch { if (navigator.userActivation && !navigator.userActivation.isActive) { note('Everything is ready. Tap once more to go in.'); return; } }
+      if (!S.place) await question('geolocation', 'Allow your place for the night sky, or say no: everything else works without it. Tap Enter again to skip this.', allowPlace);
+      try { await within(document.documentElement.requestFullscreen({ navigationUI: 'hide' }), 3000); await within(screen.orientation.lock('landscape-primary').catch(() => {}), 1200); }
+      catch { if (!told && navigator.userActivation && !navigator.userActivation.isActive) { told = true; note('Everything is ready. Tap once more to go in.'); return; } }
     }
-    mode = how; head.hold = false; document.body.classList.add('in'); document.body.append(canvas); sizeCanvas(); quality = .8; slow = 0; count = 0; sense.look = [0, 0]; if (head.live) { head.qs = sense.q; faceFront(); }
+    told = false; mode = how; head.hold = false; document.body.classList.add('in'); document.body.append(canvas); sizeCanvas(); quality = history.state?.lost ? .6 : .8; slow = 0; count = 0; sense.look = [0, 0]; if (head.live) { head.qs = sense.q; faceFront(); }
     pass = null; hub.open = -1; setScene(hub); say(how === 'headset' ? 'Look at a window and hold still' : head.live ? 'Turn around, or drag.\nTap to go into the window in the middle' : 'Drag to look around.\nTap to go into the window in the middle', 6); note('');
-    wakeLock();
+    wakeLock(); seeRoom();
   } finally { going = false; }
+}
+async function seeRoom() { // from inside: get the camera going, and say so if it doesn't come
+  const inside = () => mode !== 'card', wait = (ms) => new Promise((done) => { setTimeout(done, ms); }); cam.coming = true; let ok = cam.on || await within(allowCamera(), 8000); cam.coming = false;
+  if (!inside()) { stopCamera(); return; } if (ok) { await wait(6000); if (!inside()) return; if (cam.w) return; if (S.cam) { S.cam = ''; save(); ok = await within(allowCamera(), 8000); await wait(4000); if (!inside()) { stopCamera(); return; } if (cam.w) return; } }
+  say('No picture from the camera,\nso this is a drawn room', 5);
 }
 function goOut() { if (mode === 'card') return; mode = 'card'; head.hold = true; pass = null; document.body.classList.remove('in'); $('#slot').append(canvas); sound.steady(200, 0); stopCamera(); awake?.release().catch(() => {}); awake = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); try { screen.orientation.unlock(); } catch { /* desktop */ } setScene(deep); deep.t = 6; if (update) location.reload(); drawDials(); requestAnimationFrame(sizeCanvas); }
 async function wakeLock() { try { awake = await navigator.wakeLock?.request('screen'); } catch { /* the screen may go dark */ } }
@@ -1856,12 +1871,18 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 document.addEventListener('visibilitychange', () => { if (document.hidden) { sound.ctx?.suspend(); } else if (mode !== 'card') { sound.ctx?.resume(); wakeLock(); if (cam.stream) cam.video.play().catch(() => {}); } });
 $('#enter').onclick = () => goIn('headset'); $('#peek').onclick = () => goIn('peek'); $('#b-cam').onclick = async () => { if (await allowCamera()) stopCamera(); }; $('#b-loc').onclick = allowPlace;
 $('#b-hand').onclick = async () => { const b = $('#b-hand'), t = $('#s-hand'); b.disabled = true; t.textContent = 'Fetching 22 MB.'; try { await finder.wake(); b.hidden = true; t.textContent = 'Ready, also without the internet.'; } catch (e) { console.warn(e); b.disabled = false; t.textContent = 'That didn\'t work. Check the connection and try again.'; } };
-$('#cams').onchange = (e) => { S.cam = e.target.value; save(); };
+$('#cams').onchange = (e) => { S.cam = e.target.value; save(); drawDials(); };
+/* Buttons, not sliders: a finger that scrolls past a slider moves it */
 function drawDials() {
-  $('#dials').replaceChildren(...DIALS.map((d) => { const l = document.createElement('label'); l.className = 'slide'; const b = document.createElement('b'), o = document.createElement('output'), i = document.createElement('input'), t = document.createElement('small'); b.textContent = d.name; o.textContent = d.say(S[d.k]); Object.assign(i, { type: 'range', min: d.min, max: d.max, step: d.step, value: S[d.k] }); t.textContent = d.tip; i.oninput = () => { S[d.k] = +i.value; o.textContent = d.say(S[d.k]); save(); }; l.append(b, o, i, t); return l; }));
+  const make = (tag, o) => Object.assign(document.createElement(tag), o), tell = () => { const c = changed(); $('#reset').disabled = !c.length; $('#changed').textContent = c.length ? `Changed: ${c.join(', ')}.` : 'These are the defaults.'; };
+  $('#dials').replaceChildren(...DIALS.map((d) => {
+    const row = make('div', { className: 'step' }), out = make('output', { textContent: d.say(S[d.k]) }), press = (s, str, word) => { const b = make('button', { type: 'button', className: 'btn small', textContent: str, onclick: () => { turnDial(d, s); out.textContent = d.say(S[d.k]); tell(); } }); b.setAttribute('aria-label', `${d.name}: ${word}`); return b; };
+    row.append(make('b', { textContent: d.name }), press(-1, '−', 'less'), out, press(1, '+', 'more'), make('small', { textContent: d.tip })); return row;
+  })); $('#cams').value = S.cam; tell();
 }
-$('#reset').onclick = () => { for (const d of DIALS) S[d.k] = DEFAULTS[d.k]; S.cam = ''; $('#cams').value = ''; save(); drawDials(); };
-canvas.addEventListener('webglcontextlost', () => location.reload());
+$('#reset').onclick = () => { resetDials(); drawDials(); $('#changed').textContent = 'Everything is back to the defaults.'; };
+canvas.addEventListener('webglcontextlost', () => { history.replaceState({ lost: true }, ''); location.reload(); });
+if (history.state?.lost) note('The phone\'s graphics stopped, so the page started again. It now begins with a coarser picture. If it happens again, close other apps.');
 new ResizeObserver(sizeCanvas).observe(canvas); addEventListener('resize', sizeCanvas); new IntersectionObserver((e) => { shown = e[e.length - 1].isIntersecting; }).observe($('#slot'));
 head.hold = true; drawDials(); startSensors(); sizeCanvas();
 setTimeout(() => { $('#s-mot').textContent = head.live ? 'Working.' : 'No motion sensors here, so you look around by dragging. On a phone, check that this site may use motion sensors.'; }, 1500);

@@ -28,3 +28,8 @@ test('every place has a card and stands in exactly one theme', () => {
   assert.equal(cards.length, places.length); assert.equal(halls.length, 6);
   assert.deepEqual([...listed].sort((a, b) => a - b), places.map((_, i) => i));
 });
+
+test('nothing on the front page can be changed by scrolling past it, and there is a reset', () => {
+  assert.doesNotMatch(page, /type: 'range'|type="range"/);
+  assert.match(page, /Reset to defaults/);
+});

@@ -28,6 +28,9 @@ says what it is and how it works. This file has what you can't guess from it.
   two of them.
 - `head.qs` is in the sensor's world, `head.q` in the app's. The memory of the room and the compass live in the first, everything else in the second.
 - Windows show a wider piece of their world than is really behind them (`wide`, `into`). Both eyes must use the same centre, or it can't be fused.
+- Going in (`goIn`) must never wait for something that may not finish: a question, the camera, turning the screen. Ask each question once, give
+  everything a limit, and let another tap go on without it.
+- No sliders on the front page: a finger that scrolls moves them. And every setting needs a way back that says "Reset to defaults".
 - `gaze.wait = true` after anything that puts new buttons under the gaze, or the next one is chosen by accident.
 - The views in New Windows are painted a strip at a time into a texture, because they are far too slow for every frame. Their alpha says
   what is sky, land and water.

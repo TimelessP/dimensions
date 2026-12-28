@@ -60,6 +60,7 @@ Behind the six windows are twenty places.
 
 If you see double, or straight lines bend, look at **Fit the lenses** under the windows. The numbers it starts with come from the size of the
 Pixel's screen and from typical viewers, because nobody publishes the measures of the Shinecon's lenses.
+**Reset to defaults**, there and on the front page, brings them back.
 
 "Look around without it" shows the same without a viewer, also on a computer: drag to look, Enter to choose, Backspace to leave.
 
