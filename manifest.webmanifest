@@ -1,0 +1,19 @@
+{
+  "name": "Dimensions",
+  "short_name": "Dimensions",
+  "id": "/dimensions",
+  "description": "Six windows in your own room, each into somewhere else. For a phone in a VR viewer.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f3a34",
+  "theme_color": "#0f3a34",
+  "categories": ["entertainment", "games", "education"],
+  "icons": [
+    { "src": "assets/appicons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/appicons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/appicons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/appicons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
