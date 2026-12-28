@@ -15,9 +15,16 @@ test('the section index matches the sections', () => {
   assert.deepEqual(found, index);
 });
 test('storage: only our own keys, and damaged settings are repaired', () => {
-  assert.match(script, /const KEY = 'dimensions\/v1\/settings'/);
-  for (const [, key] of script.matchAll(/localStorage\.\w+\(([^,)]+)/g)) assert.equal(key, 'KEY');
+  assert.match(script, /const BOX = 'dimensions\/v1\/', KEY = BOX \+ 'settings'/);
+  for (const [, key] of script.matchAll(/localStorage\.\w+\(([^,)]+)/g)) assert.ok(['KEY', 'BOX + name'].includes(key), key);
   assert.equal(S.ipd, DEFAULTS.ipd); assert.equal(S.depth, 44); assert.equal(S.place, null);
   const sw = readFileSync(new URL('../scripts/sw.template.js', import.meta.url), 'utf8');
   assert.match(sw, /key\.startsWith\('Dimensions-'\)/); assert.equal(sw.match(/caches\.delete/g).length, 1);
+});
+
+test('every place has a card and stands in exactly one theme', () => {
+  const places = script.match(/const PLACES = \[([^\]]+)\]/)[1].split(','), cards = script.match(/const CARDS = \[([\s\S]*?)\n\];/)[1].match(/\['[^']+', '[^']+', [\d.]+, [\d.]+\]/g);
+  const halls = [...script.match(/const HALLS = \[([\s\S]*?)\n\];/)[1].matchAll(/, (\d+), \[([\d, ]+)\]\]/g)], listed = halls.flatMap((h) => h[2].split(',').map(Number));
+  assert.equal(cards.length, places.length); assert.equal(halls.length, 6);
+  assert.deepEqual([...listed].sort((a, b) => a - b), places.map((_, i) => i));
 });

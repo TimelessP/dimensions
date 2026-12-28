@@ -7,14 +7,47 @@ Try it at <https://timelessp.github.io/dimensions/>. It installs as an app and w
 
 ![The view inside the headset: six stereo windows hanging in a room, once for each eye](docs/screenshot.png)
 
-| Window | |
+Behind the six windows are twenty places.
+
+| Your Room | |
+|---|---|
+| **New Windows** | Look at a blank wall and it gets a window: a lake, the coast, lavender, birches, winter or the clouds. The sun falls through it onto your floor and walls, and moves as the day passes |
+| **Open Doors** | Four doors around you. The wider they open, the more comes out |
+| **Two Doors** | What goes in at one comes out at the other: balls, and your own line of sight |
+| **Other Eyes** | Your room in ink, as a dog sees it, with only what moves, by echo, in false heat, or in six mirrors |
+
+| Your Table | |
+|---|---|
+| **Pocket Works** | A small factory: from ore to clocks to rockets. It goes on working while you are away |
+| **Marble Run** | Marbles that ring bells. Look at a bell to change its note |
+| **Bonsai** | A tree that grows towards where you look, and a little on its own |
+
+| Games | |
+|---|---|
+| **Rift Patrol** | Cracks open in your walls and things come out. Look at them to shoot |
+| **Brick Room** | A ball, a wall of bricks, and your gaze for a bat |
+| **Labyrinth** | A board that leans towards where you look |
+| **Echo Stones** | Five stones sing. Give the tune back to them |
+
+| Making | |
+|---|---|
+| **Conjure** | Hand tracking: pinch to grow a ball of light, let go to throw it |
+| **Air Drawing** | Lines that hang in the air, drawn with a pinch or with your gaze |
+| **Music Box** | Eight steps of drums and bells, all around you |
+
+| Quiet | |
 |---|---|
 | **Night Sky** | The real stars, planets and Moon above you now, through the ceiling. Look at one to read its name |
-| **Rift Patrol** | Cracks open in your walls and things come out. Look at them to shoot |
-| **Other Eyes** | Your room in ink, as a dog sees it, with only what moves, by echo, in false heat, or in six mirrors |
-| **Conjure** | Hand tracking: pinch to grow a ball of light, let go to throw it |
+| **Campfire** | Marshmallows, fireflies and an owl |
+| **Sand Garden** | Rake the sand around the stones with your gaze |
+
+| Journeys | |
+|---|---|
 | **The Deep** | The sea bed, a shoal that shies away from your gaze, and a whale |
 | **Glide** | Fly over endless hills at sunset, wherever you look |
+| **The Lift** | From your room up to the height of the space station. Look up to rise |
+
+![Six of the places, in the drawn room that stands in when there is no camera](docs/places.jpg)
 
 ## Using it
 
@@ -23,6 +56,7 @@ Try it at <https://timelessp.github.io/dimensions/>. It installs as an app and w
 3. Turn the phone on its left side, lay the line in the middle of the picture on the middle of the viewer, and close it.
 4. **Look at something and hold still to choose it.** A tap on the screen, or a button on a paired remote, chooses at once.
 5. **Look at your feet** to leave a place, or to turn everything to face you.
+6. For the things on your table, look at a clear place on it and hold still. They stay there.
 
 If you see double, or straight lines bend, look at **Fit the lenses** under the windows. The numbers it starts with come from the size of the
 Pixel's screen and from typical viewers, because nobody publishes the measures of the Shinecon's lenses.
@@ -43,6 +77,10 @@ page does its own:
   was taken, so past its edge you see the room as you last saw it. That also hides most of the camera's delay.
 - **The sky.** 2,321 stars, 88 constellations, and the planets from their orbits. A model of the Earth's magnetic field turns the compass's
   north into true north.
+
+- **The sunlight.** Your room is taken to be a box. For every point of the camera's picture the page works out where it is on that box, and
+  whether the sun reaches it through one of the windows. "Measure the room" fits the box to yours: look at three corners of the floor and
+  one of the ceiling. Furniture is not known, so light falls across it as if it were the wall or the floor behind.
 
 It only follows how your head turns, not where it goes. One camera also can't see depth: your room looks like a picture around
 you, and the things in it have real depth.
